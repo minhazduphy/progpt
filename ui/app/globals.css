@@ -1,0 +1,41 @@
+/* Global resets, fonts, scrollbars, keyframes, icon font.
+   The design is built almost entirely with inline styles (see lib/css.js → sx()),
+   so this file only holds what cannot be expressed inline. */
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+body {
+  background: #E8E5DE;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Thin scrollbars on scroll regions */
+.scry::-webkit-scrollbar { width: 9px; height: 9px; }
+.scry::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.16); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+.scry::-webkit-scrollbar-track { background: transparent; }
+
+textarea { font-family: inherit; }
+textarea:focus { outline: none; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulsedot { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.8); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modalIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes slideInLeft { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes slideInRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
+
+/* Material Symbols icon helper — the element text is the ligature name (e.g. "settings") */
+.msym {
+  font-family: 'Material Symbols Outlined';
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  display: inline-block;
+  -webkit-font-feature-settings: 'liga';
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+}

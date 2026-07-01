@@ -1,0 +1,74 @@
+# Self-contained stack for the Atlas jobs backend.
+#   db     -> dedicated Postgres for this project (own volume)
+#   redis  -> task queue broker
+#   api    -> FastAPI (stateless; scale with `--scale api=N`)
+#   worker -> arq consumer running the scrape + LLM pipeline (scale independently)
+#
+# Usage:
+#   cp .env.example .env   # then paste your OPENAI_API_KEY / SERPER_API_KEY
+#   docker compose up --build
+
+name: atlas-jobs
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: atlas
+      POSTGRES_PASSWORD: atlas
+      POSTGRES_DB: atlas
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"   # host 5433 -> container 5432 (avoids clashing local Postgres)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atlas -d atlas"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://atlas:atlas@db:5432/atlas
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8001:8000"
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - .:/app   # live reload in dev; remove for prod images
+
+  worker:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://atlas:atlas@db:5432/atlas
+      REDIS_URL: redis://redis:6379/0
+      AUTO_CREATE_TABLES: "false"   # api owns schema creation
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: arq app.worker.WorkerSettings
+    volumes:
+      - .:/app
+
+volumes:
+  pgdata:
